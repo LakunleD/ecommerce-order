@@ -5,12 +5,16 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/LakunleD/ecommerce-order/internal/db/repo"
+	"github.com/LakunleD/ecommerce-order/internal/products"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5"
 )
 
 type application struct {
 	config config
+	db     *pgx.Conn
 }
 
 type config struct {
@@ -29,9 +33,13 @@ func (app *application) mount() http.Handler {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("welcome"))
 	})
+
+	productService := products.NewService(repo.New(app.db))
+	productHandler := products.NewHandler((productService))
+	r.Get("/products", productHandler.ListProducts)
 
 	return r
 }
